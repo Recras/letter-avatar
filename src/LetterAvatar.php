@@ -2,9 +2,12 @@
 
 namespace YoHang88\LetterAvatar;
 
+use Intervention\Image\Alignment;
 use Intervention\Image\Drivers\Gd\Driver;
 use Intervention\Image\Geometry\Factories\CircleFactory;
 use Intervention\Image\ImageManager;
+use Intervention\Image\Interfaces\ImageInterface;
+use Intervention\Image\Typography\FontFactory;
 
 class LetterAvatar
 {
@@ -74,7 +77,7 @@ class LetterAvatar
         $this->size = $size;
     }
 
-    private function generate(): \Intervention\Image\Image
+    private function generate(): ImageInterface
     {
         $isCircle = $this->shape === 'circle';
 
@@ -82,10 +85,11 @@ class LetterAvatar
         $this->backgroundColor = $this->backgroundColor ?: $this->stringToColor($this->name);
         $this->foregroundColor = $this->foregroundColor ?: '#fafafa';
 
-        $canvas = $this->imageManager->create(480, 480);
+        $canvas = $this->imageManager->createImage(480, 480);
 
         if ($isCircle) {
-            $canvas->drawCircle(240, 240, function (CircleFactory $draw) {
+            $canvas->drawCircle(function (CircleFactory $draw) {
+                $draw->at(240, 240);
                 $draw->diameter(480);
                 $draw->background($this->backgroundColor);
             });
@@ -93,12 +97,11 @@ class LetterAvatar
             $canvas->fill($this->backgroundColor);
         }
 
-        $canvas->text($nameInitials, 240, 240, function ($font) {
+        $canvas->text($nameInitials, 240, 240, function (FontFactory $font) {
             $font->filename(__DIR__ . '/fonts/arial-bold.ttf');
             $font->size(220);
             $font->color($this->foregroundColor);
-            $font->valign('middle');
-            $font->align('center');
+            $font->align(Alignment::CENTER, Alignment::CENTER);
         });
 
         return $canvas->resize($this->size, $this->size);
@@ -135,7 +138,7 @@ class LetterAvatar
         if(!in_array($mimetype, $allowedMimeTypes, true)) {
             throw new \InvalidArgumentException('Invalid mimetype');
         }
-        return $this->generate()->encodeByMediaType($mimetype, $quality);
+        return $this->generate()->encodeUsingMediaType($mimetype, quality: $quality)->toString();
     }
 
     /**
@@ -152,7 +155,7 @@ class LetterAvatar
 
     public function __toString(): string
     {
-        return $this->generate()->toPng()->toDataUri();
+        return $this->generate()->encodeUsingMediaType(self::MIME_TYPE_PNG)->toDataUri()->toString();
     }
 
     /**
